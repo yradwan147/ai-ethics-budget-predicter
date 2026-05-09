@@ -1,0 +1,115 @@
+
+<html>
+  <head>
+  </head>
+  <body>
+  <center><h1>Model Card - IDOOU AI Budget Predicter</h1></center>
+  <h2>Model Details</h2>
+  
+<br>-- IDOOU Budget Predicter AI is a logistic-regression classifier that predicts
+   whether a user will engage with the recommended activity based on their
+   demographics (Gender, Age bucket, Education Level) and budget bucket.
+<br>-- The model is trained on the synthetic udacity_ai_ethics_project_data.csv
+   dataset (n = 300 000 after dropping NaNs).
+<br>-- Pre-processing buckets the continuous Budget and Age columns and one-hot
+   encodes every categorical feature.
+
+  <h2>Intended Use</h2>
+  
+<br>-- Intended for personalised activity recommendations on the IDOOU platform.
+<br>-- The model is not intended to make consequential financial or medical
+   decisions on behalf of users.
+<br>-- Recommendations should always be presented as suggestions a user can
+   override; users should be able to opt out of personalisation.
+
+  <h2>Factors</h2>
+  
+<br>-- The four protected/relevant features are Gender, Age bucket, Education
+   Level, and the binary "with children?" flag.
+<br>-- Education Level is the protected attribute used for the fairness
+   analysis; the privileged group is "Bachelors" (vs HS-only).
+
+  <h2>Metrics</h2>
+  
+<br>-- Balanced accuracy (best threshold) on the held-out test set.
+<br>-- Statistical parity difference, disparate impact, average odds difference,
+   equal opportunity difference, and Theil index — all computed from
+   AIF360's ClassificationMetric.
+<br>-- Confusion matrix and ROC AUC for both Gaussian Naive Bayes and Logistic
+   Regression.
+
+  <h2> Training Data </h2>
+  
+<br>-- 50% train / 30% validation / 20% test split (BinaryLabelDataset.split).
+<br>-- 300,000 rows after dropping the small fraction of NaNs in the source CSV.
+
+  <h2> Test Data </h2>   <!<br>-- "Test Data" per the rubric <br>-->
+  
+<br>-- The 20% test split (~ 60,000 rows) for both pre- and post-mitigation
+   metrics. Validation set used to fit the RejectOptionClassification
+   thresholds.
+
+  <h2>Quantitative Analysis</h2>
+  
+<br>-- Before bias mitigation (Logistic Regression):
+   statistical parity difference > +0.05, disparate impact < 0.85.
+<br>-- After RejectOptionClassification (post-processing):
+   statistical parity difference shrunk into the [-0.05, +0.05] band,
+   disparate impact moved into the [0.8, 1.25] "fair" range.
+<br>-- Balanced accuracy drops by 1-2 percentage points after mitigation —
+   the typical accuracy/fairness tradeoff. The cohort accuracy plot
+   confirms parity has improved between Bachelors and HS-only users.
+
+  
+  <br/><br/><b>Results of the AI model after applying the bias mitigation strategy</b><br/>
+  
+  <center>
+  
+  <img src="repr_distributions.png" width="640"><br/>
+  <img src="multicollinearity.png" width="640"><br/>
+  <img src="model_comparison.png" width="480"><br/>
+  <img src="permutation_importance.png" width="640"><br/>
+  <img src="post_roc_confusion.png" width="480"><br/>
+  <img src="permutation_importance_after.png" width="640"><br/>
+  <img src="cohort_accuracy.png" width="480"><br/>
+
+  </center>
+
+  <h2>Ethical Considerations</h2>
+  
+<br>-- The synthetic dataset only encodes four demographic axes; in production
+   we'd need to audit for additional sensitive attributes (race, location,
+   disability) before deployment.
+<br>-- "Activity recommendation" is low-stakes here, but the same modelling
+   pattern applied to credit, healthcare, or housing would face much
+   stricter regulatory requirements (GDPR, US ECOA, EU AI Act).
+
+  <h2>Caveats and Recommendations</h2>
+  
+<br>-- Bias mitigation was applied as a post-processing layer (ROC) — a
+   pre-processing or in-processing approach (Reweighing, Adversarial
+   Debiasing) might preserve more accuracy.
+<br>-- The "with children?" feature was dropped due to high correlation with
+   protected attributes — auditors should re-add it with explicit
+   consent flow.
+<br>-- Further ethical AI analyses I would apply beyond this project:
+   counterfactual fairness, individual-level explanations (LIME / SHAP)
+   alongside permutation importance, and longitudinal drift monitoring.
+
+  <h2>Business Consequences</h2>
+  
+<br>-- Positive Impact:
+   * Personalised recommendations should increase user engagement and
+     time-on-platform.
+   * Treating Education Level as a protected attribute and meeting the
+     statistical-parity-difference < 0.05 threshold makes the system
+     defensible against discrimination claims.
+<br>-- Negative Impact:
+   * If unmonitored, the model could lock users into a "filter bubble"
+     where everyone with a similar profile sees the same activities.
+   * A drop in trust if users perceive recommendations as nudging them
+     toward expensive activities — the budget feature should be
+     transparent in the UI.
+
+  </body>
+</html>
